@@ -82,7 +82,7 @@ pipeline {
                     ssh -i /var/lib/jenkins/.ssh/cloud-task-tracker \
                         -o StrictHostKeyChecking=yes \
                         ubuntu@98.91.25.222 \
-                        "sudo bash /opt/cloud/deploy.sh ${BUILD_NUMBER}"
+                        "sudo bash /opt/cloud/deploy.sh deployment-${BUILD_NUMBER}.zip"
                 '''
             }
         }
