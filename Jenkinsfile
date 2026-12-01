@@ -5,7 +5,7 @@ pipeline {
     environment {
         AWS_REGION = 'us-east-1'
         S3_BUCKET = 'cloud-task-tracker-deploy'
-        EC2_HOST = '54.90.201.136'
+        EC2_HOST = '98.91.25.222'
         EC2_USER = 'ubuntu'
     }
 
@@ -35,9 +35,9 @@ pipeline {
                     . .venv/bin/activate
 
                     python -m pip install --upgrade pip
-                    python -m pip install -r requirements.txt
+                    python -m pip install -r requirements-dev.txt
 
-                    pytest test/
+                    python -m pytest test/
                 '''
             }
         }
