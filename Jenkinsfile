@@ -61,22 +61,36 @@ pipeline {
             }
         }
 
+        // stage('Deploy') {
+        //     steps {
+        //         sshagent(credentials: ['ec2-deploy-key']) {
+        //             sh '''
+        //                 scp -o StrictHostKeyChecking=yes \
+        //                     deploy/deploy.sh \
+        //                     ${EC2_USER}@${EC2_HOST}:/tmp/deploy.sh
+
+        //                 ssh -o StrictHostKeyChecking=yes \
+        //                     ${EC2_USER}@${EC2_HOST} \
+        //                     "bash /tmp/deploy.sh ${BUILD_NUMBER}"
+        //             '''
+        //         }
+        //     }
+        // }
         stage('Deploy') {
             steps {
-                sshagent(credentials: ['ec2-deploy-key']) {
-                    sh '''
-                        scp -o StrictHostKeyChecking=yes \
-                            deploy/deploy.sh \
-                            ${EC2_USER}@${EC2_HOST}:/tmp/deploy.sh
+                sh '''
+                    scp -i /var/lib/jenkins/.ssh/cloud-task-tracker \
+                        -o StrictHostKeyChecking=yes \
+                        deploy/deploy.sh \
+                        ${EC2_USER}@${EC2_HOST}:/tmp/deploy.sh
 
-                        ssh -o StrictHostKeyChecking=yes \
-                            ${EC2_USER}@${EC2_HOST} \
-                            "bash /tmp/deploy.sh ${BUILD_NUMBER}"
-                    '''
-                }
+                    ssh -i /var/lib/jenkins/.ssh/cloud-task-tracker \
+                        -o StrictHostKeyChecking=yes \
+                        ${EC2_USER}@${EC2_HOST} \
+                        "bash /tmp/deploy.sh ${BUILD_NUMBER}"
+                '''
             }
         }
-
         stage('Health Check') {
             steps {
                 sh '''
