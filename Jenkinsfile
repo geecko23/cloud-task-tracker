@@ -46,7 +46,7 @@ pipeline {
             steps {
                 sh '''
                     zip deployment-${BUILD_NUMBER}.zip \
-                        app.py requirements.txt
+                        app.py requirements.txt requirements-dev.txt
                 '''
             }
         }
