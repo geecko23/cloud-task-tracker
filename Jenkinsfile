@@ -46,7 +46,7 @@ pipeline {
             steps {
                 sh '''
                     zip deployment-${BUILD_NUMBER}.zip \
-                        app.py requirements.txt requirements-dev.txt
+                        app.py requirements.txt
                 '''
             }
         }
@@ -79,15 +79,10 @@ pipeline {
         stage('Deploy') {
             steps {
                 sh '''
-                    scp -i /var/lib/jenkins/.ssh/cloud-task-tracker \
-                        -o StrictHostKeyChecking=yes \
-                        deploy/deploy.sh \
-                        ${EC2_USER}@${EC2_HOST}:/tmp/deploy.sh
-
                     ssh -i /var/lib/jenkins/.ssh/cloud-task-tracker \
                         -o StrictHostKeyChecking=yes \
-                        ${EC2_USER}@${EC2_HOST} \
-                        "bash /tmp/deploy.sh ${BUILD_NUMBER}"
+                        ubuntu@98.91.25.222 \
+                        "sudo bash /opt/cloud/deploy.sh ${BUILD_NUMBER}"
                 '''
             }
         }
