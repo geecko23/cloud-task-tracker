@@ -1,62 +1,89 @@
-pipeline{
-    agent any
-    stages{
-        stage('Checkout Confirmation'){
-            steps{
-                echo "==== Verifying Workspace ===="
-                pwd
-                
-                echo "==== Checking Required Files ===="
-                test -f app.py && test -f requirements.txt && echo "All required files exist"
 
+pipeline {
+    agent any
+
+    environment {
+        AWS_REGION = 'us-east-1'
+        S3_BUCKET = 'cloud-task-tracker-deploy'
+        EC2_HOST = '54.90.201.136'
+        EC2_USER = 'ubuntu'
+    }
+
+    stages {
+
+        stage('Checkout Confirmation') {
+            steps {
+                echo '==== Verifying Workspace ===='
+                pwd()
+
+                echo '==== Checking Required Files ===='
+                sh '''
+                    test -f app.py
+                    test -f requirements.txt
+                    echo "All required files exist"
+                '''
             }
         }
 
-
-        stage{
-            steps{
+        stage('Test') {
+            steps {
                 sh '''
-                    if [ ! -d .venv ];then
-                        python3 -m venv .venv     
+                    if [ ! -d .venv ]; then
+                        python3 -m venv .venv
                     fi
+
                     . .venv/bin/activate
+
+                    python -m pip install --upgrade pip
                     python -m pip install -r requirements.txt
-                    cd test
-                    pytest
 
+                    pytest test/
                 '''
-
             }
-        stage('Build'){
+        }
+
+        stage('Build') {
+            steps {
                 sh '''
-                    zip deployment-${BUILD_NUMBER}.zip app.py requirements.txt
+                    zip deployment-${BUILD_NUMBER}.zip \
+                        app.py requirements.txt
                 '''
             }
+        }
 
-            stage('Upload to S3') {
-                steps {
+        stage('Upload to S3') {
+            steps {
+                sh '''
+                    aws s3 cp deployment-${BUILD_NUMBER}.zip \
+                        s3://${S3_BUCKET}/jenkins-deployments/deployment-${BUILD_NUMBER}.zip \
+                        --region ${AWS_REGION}
+                '''
+            }
+        }
+
+        stage('Deploy') {
+            steps {
+                sshagent(credentials: ['ec2-deploy-key']) {
                     sh '''
-                        aws s3 cp deployment-${BUILD_NUMBER}.zip \
-                            s3://cloud-task-tracker-deploy/jenkins-deployments/deployment-${BUILD_NUMBER}.zip \
-                            --region us-east-1
+                        scp -o StrictHostKeyChecking=yes \
+                            deploy/deploy.sh \
+                            ${EC2_USER}@${EC2_HOST}:/tmp/deploy.sh
+
+                        ssh -o StrictHostKeyChecking=yes \
+                            ${EC2_USER}@${EC2_HOST} \
+                            "bash /tmp/deploy.sh ${BUILD_NUMBER}"
                     '''
                 }
             }
-            stage('Deploy') {
-                steps {
-                    sshagent(credentials: ['ec2-deployment-ssh']) {
-                        sh '''
-                            scp -o StrictHostKeyChecking=yes \
-                                deploy.sh ubuntu@54.234.233.129:/tmp/deploy.sh
-
-                            ssh -o StrictHostKeyChecking=yes \
-                                ubuntu@54.234.233.129 \
-                                "bash /tmp/deploy.sh deployment-${BUILD_NUMBER}.zip"
-                        '''
-                    }
-                }
-            }     
         }
 
+        stage('Health Check') {
+            steps {
+                sh '''
+                    curl --fail --retry 5 --retry-delay 5 \
+                        http://${EC2_HOST}/health
+                '''
+            }
+        }
     }
 }
