@@ -5,7 +5,7 @@ pipeline {
     environment {
         AWS_REGION = 'us-east-1'
         S3_BUCKET = 'cloud-task-tracker-deploy'
-        EC2_HOST = '98.91.25.222'
+        EC2_HOST = '34.229.7.17'
         EC2_USER = 'ubuntu'
     }
 
@@ -83,7 +83,7 @@ pipeline {
                 sh '''
                     ssh -i /var/lib/jenkins/.ssh/cloud-task-tracker \
                         -o StrictHostKeyChecking=yes \
-                        ubuntu@34.229.7.17 \
+                        ${EC2_USER}@${EC2_HOST} \
                         "sudo bash /opt/cloud/deploy.sh deployment-${BUILD_NUMBER}.zip"
                 '''
             }
