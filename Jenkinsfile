@@ -5,11 +5,34 @@ pipeline {
     environment {
         AWS_REGION = 'us-east-1'
         S3_BUCKET = 'cloud-task-tracker-deploy'
-        EC2_HOST = '34.229.7.17'
+        EC2_INSTANCE_ID = 'i-0f01bbb728ae1ec5d'
         EC2_USER = 'ubuntu'
     }
 
     stages {
+
+        stage('Get EC2 IP') {
+            steps {
+                script {
+                    env.EC2_IP = sh(
+                        script: '''
+                            aws ec2 describe-instances \
+                                --instance-ids ${EC2_INSTANCE_ID} \
+                                --query 'Reservations[0].Instances[0].PublicIpAddress' \
+                                --output text \
+                                --region ${AWS_REGION}
+                        ''',
+                        returnStdout: true
+                    ).trim()
+
+                    if (!env.EC2_IP || env.EC2_IP == 'None') {
+                        error('Could not retrieve EC2 public IP')
+                    }
+
+                    echo "EC2 IP: ${env.EC2_IP}"
+                }
+            }
+        }
 
         stage('Checkout Confirmation') {
             steps {
@@ -57,42 +80,28 @@ pipeline {
                     aws s3 cp deployment-${BUILD_NUMBER}.zip \
                         s3://${S3_BUCKET}/jenkins-deployments/deployment-${BUILD_NUMBER}.zip \
                         --region ${AWS_REGION}
-                    
+
                     rm deployment-${BUILD_NUMBER}.zip
                 '''
             }
         }
 
-        // stage('Deploy') {
-        //     steps {
-        //         sshagent(credentials: ['ec2-deploy-key']) {
-        //             sh '''
-        //                 scp -o StrictHostKeyChecking=yes \
-        //                     deploy/deploy.sh \
-        //                     ${EC2_USER}@${EC2_HOST}:/tmp/deploy.sh
-
-        //                 ssh -o StrictHostKeyChecking=yes \
-        //                     ${EC2_USER}@${EC2_HOST} \
-        //                     "bash /tmp/deploy.sh ${BUILD_NUMBER}"
-        //             '''
-        //         }
-        //     }
-        // }
         stage('Deploy') {
             steps {
                 sh '''
                     ssh -i /var/lib/jenkins/.ssh/cloud-task-tracker \
                         -o StrictHostKeyChecking=yes \
-                        ${EC2_USER}@${EC2_HOST} \
+                        ${EC2_USER}@${EC2_IP} \
                         "sudo bash /opt/cloud/deploy.sh deployment-${BUILD_NUMBER}.zip"
                 '''
             }
         }
+
         stage('Health Check') {
             steps {
                 sh '''
                     curl --fail --retry 5 --retry-delay 5 \
-                        http://${EC2_HOST}/health
+                        http://${EC2_IP}/health
                 '''
             }
         }
