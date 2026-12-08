@@ -25,6 +25,16 @@ sudo -u appuser /opt/cloud/venv/bin/python -m pip install \
 sudo systemctl restart cloud-task-tracker
 
 # Verify application health
-curl -f http://127.0.0.1/health
+for i in {1..10}; do
+    if curl -fsS http://127.0.0.1/health; then
+        echo "Deployment successful"
+        exit 0
+    fi
 
-echo "Deployment successful: ${FILE}"
+    echo "Application not ready yet. Retrying ($i/10)..."
+    sleep 3
+done
+
+echo "Deployment failed: application health check timed out"
+exit 1
+

@@ -57,6 +57,8 @@ pipeline {
                     aws s3 cp deployment-${BUILD_NUMBER}.zip \
                         s3://${S3_BUCKET}/jenkins-deployments/deployment-${BUILD_NUMBER}.zip \
                         --region ${AWS_REGION}
+                    
+                    rm deployment-${BUILD_NUMBER}.zip
                 '''
             }
         }
@@ -81,7 +83,7 @@ pipeline {
                 sh '''
                     ssh -i /var/lib/jenkins/.ssh/cloud-task-tracker \
                         -o StrictHostKeyChecking=yes \
-                        ubuntu@98.91.25.222 \
+                        ubuntu@34.229.7.17 \
                         "sudo bash /opt/cloud/deploy.sh deployment-${BUILD_NUMBER}.zip"
                 '''
             }
